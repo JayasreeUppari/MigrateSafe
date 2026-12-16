@@ -3,33 +3,29 @@ const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 
-const { PORT, CLIENT_ORIGIN } = require('./config/env');
+const { CLIENT_ORIGIN } = require('./config/env');
+const routes = require('./routes');
+const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
-const routes = require('./routes');
+app.set('trust proxy', 1);
 
-app.use(cors({ origin: CLIENT_ORIGIN, credentials: true }));
 app.use(helmet());
-app.use(express.json());
+app.use(cors({ origin: CLIENT_ORIGIN, credentials: true }));
+app.use(express.json({ limit: '100kb' }));
+
+app.use('/api/auth', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 50,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many attempts. Try again in a few minutes.' },
+}));
+
+app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.use('/api', routes);
 
-
-// Central error handler (must be last middleware)
-app.use(errorHandler);
-
-function errorHandler(err, req, res, next) {
-  if (err && err.type === 'entity.parse.failed') {
-    return res.status(400).json({ message: 'Invalid JSON body' });
-  }
-  console.error(err);
-  const status = (err && (err.status || err.statusCode)) || 500;
-  const message = status >= 500 ? 'Internal server error' : err.message || 'Something went wrong';
-  return res.status(status).json({ message });
-}
-
-// 404 handler (must be last)
-app.use((req, res) => {
-  res.status(404).json({ message: 'Not found' });
-})
+app.use((req, res) => res.status(404).json({ message: 'Not found' })); // 404 first
+app.use(errorHandler);                                                  // error handler last
 
 module.exports = app;
