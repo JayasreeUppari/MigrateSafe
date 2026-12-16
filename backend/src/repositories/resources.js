@@ -1,58 +1,53 @@
-const crypto = require('crypto');
 
-/**
- * In-memory resource store (Phase 1). Resources carry both projectId and
- * userId so ownership and project-scoping filters stay explicit.
- */
+const Resource = require('../models/Resource');
+
 class ResourceRepository {
-  constructor() {
-    this.resources = [];
+  async findAll(filter = {}) {
+    const query = {};
+
+    if (filter.projectId) query.projectId = filter.projectId;
+    if (filter.userId) query.userId = filter.userId;
+
+    return await Resource.find(query);
   }
 
-  findAll(filter = {}) {
-    return this.resources.filter((r) =>
-      (!filter.projectId || r.projectId === filter.projectId) &&
-      (!filter.userId || r.userId === filter.userId)
+  async findById(id, filter = {}) {
+    const query = { _id: id };
+
+    if (filter.userId) query.userId = filter.userId;
+    if (filter.projectId) query.projectId = filter.projectId;
+
+    return await Resource.findOne(query);
+  }
+
+  async exists(id) {
+    const resource = await Resource.exists({ _id: id });
+    return !!resource;
+  }
+
+  async create(data) {
+    const resource = new Resource(data);
+    return await resource.save();
+  }
+
+  async update(id, data) {
+    return await Resource.findByIdAndUpdate(
+      id,
+      data,
+      {
+        new: true,
+        runValidators: true
+      }
     );
   }
 
-  findById(id, filter = {}) {
-    const resource = this.resources.find((r) => r.id === id);
-    if (!resource) return null;
-    if (filter.userId && resource.userId !== filter.userId) return null;
-    if (filter.projectId && resource.projectId !== filter.projectId) return null;
-    return resource;
+  async delete(id) {
+    const result = await Resource.deleteOne({ _id: id });
+    return result.deletedCount > 0;
   }
 
-  exists(id) {
-    return this.resources.some((r) => r.id === id);
-  }
-
-  create(data) {
-    const resource = {
-      id: crypto.randomUUID(),
-      createdAt: new Date().toISOString(),
-      ...data,
-    };
-    this.resources.push(resource);
-    return resource;
-  }
-
-  update(id, data) {
-    const resource = this.findById(id);
-    if (!resource) return null;
-    Object.assign(resource, data);
-    return resource;
-  }
-
-  delete(id) {
-    const before = this.resources.length;
-    this.resources = this.resources.filter((r) => r.id !== id);
-    return this.resources.length < before;
-  }
-
-  deleteByProjectId(projectId) {
-    this.resources = this.resources.filter((r) => r.projectId !== projectId);
+  async deleteByProjectId(projectId) {
+    await Resource.deleteMany({ projectId });
   }
 }
 

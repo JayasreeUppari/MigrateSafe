@@ -1,3 +1,4 @@
+
 const express = require('express');
 const { body, param, query } = require('express-validator');
 const validate = require('../middleware/validate');
@@ -9,10 +10,19 @@ const router = express.Router();
 router.get('/', [
   query('projectId').optional(),
   validate,
-], (req, res) => {
-  const projectId = req.query.projectId;
-  const resources = ResourceRepository.findAll({ projectId, userId: req.user.id });
-  res.json(resources);
+], async (req, res) => {
+  try {
+    const projectId = req.query.projectId;
+
+    const resources = await ResourceRepository.findAll({
+      projectId,
+      userId: req.user.id
+    });
+
+    res.json(resources);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
 });
 
 router.post('/', [
@@ -21,33 +31,77 @@ router.post('/', [
   body('environment').isIn(['production', 'staging', 'development']).withMessage('environment must be production|staging|development'),
   body('criticality').isIn(['low', 'medium', 'high', 'critical']).withMessage('criticality must be low|medium|high|critical'),
   validate,
-], (req, res) => {
-  const { projectId, name, type, environment, criticality } = req.body;
-  const resource = ResourceRepository.create({ projectId, name, type, environment, criticality, userId: req.user.id });
-  res.status(201).json(resource);
+], async (req, res) => {
+  try {
+    const { projectId, name, type, environment, criticality } = req.body;
+
+    const resource = await ResourceRepository.create({
+      projectId,
+      name,
+      type,
+      environment,
+      criticality,
+      userId: req.user.id
+    });
+
+    res.status(201).json(resource);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
 });
 
 router.put('/:id', [
   param('id').notEmpty(),
   validate,
-], (req, res) => {
-  const id = req.params.id;
-  const resource = ResourceRepository.findById(id, { userId: req.user.id });
-  if (!resource) return res.status(404).json({ message: 'Resource not found' });
-  const updated = ResourceRepository.update(id, req.body);
-  res.json(updated);
+], async (req, res) => {
+  try {
+    const id = req.params.id;
+
+    const resource = await ResourceRepository.findById(id, {
+      userId: req.user.id
+    });
+
+    if (!resource) {
+      return res.status(404).json({ message: 'Resource not found' });
+    }
+
+    const { name, type, environment, criticality } = req.body;
+
+    const updated = await ResourceRepository.update(id, {
+      name,
+      type,
+      environment,
+      criticality
+    });
+
+    res.json(updated);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
 });
 
 router.delete('/:id', [
   param('id').notEmpty(),
   validate,
-], (req, res) => {
-  const id = req.params.id;
-  const resource = ResourceRepository.findById(id, { userId: req.user.id });
-  if (!resource) return res.status(404).json({ message: 'Resource not found' });
-  DependencyRepository.deleteByResourceId(id);
-  ResourceRepository.delete(id);
-  res.json({ id });
+], async (req, res) => {
+  try {
+    const id = req.params.id;
+
+    const resource = await ResourceRepository.findById(id, {
+      userId: req.user.id
+    });
+
+    if (!resource) {
+      return res.status(404).json({ message: 'Resource not found' });
+    }
+
+    await DependencyRepository.deleteByResourceId(id);
+    await ResourceRepository.delete(id);
+
+    res.json({ id });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
 });
 
 module.exports = router;

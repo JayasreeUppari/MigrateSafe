@@ -1,54 +1,69 @@
-const crypto = require('crypto');
 
-/**
- * In-memory project store (Phase 1). Scoping by userId is always a filter
- * passed in via findAll/findById arguments so ownership checks live in one
- * place (controllers use { userId } filters).
- */
+const mongoose = require('mongoose');
+const Project = require('../models/Project');
+
 class ProjectRepository {
-  constructor() {
-    this.projects = [];
+  async findAll(filter = {}) {
+    const query = {};
+
+    if (filter.userId) {
+      query.userId = filter.userId;
+    }
+
+    return await Project.find(query);
   }
 
-  findAll(filter = {}) {
-    return this.projects.filter((p) =>
-      (!filter.userId || p.userId === filter.userId)
+  async findById(id, filter = {}) {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return null;
+    }
+
+    const query = { _id: id };
+
+    if (filter.userId) {
+      query.userId = filter.userId;
+    }
+
+    return await Project.findOne(query);
+  }
+
+  // Existence check ignores ownership (preserves 403 vs 404 behavior).
+  async exists(id) {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return false;
+    }
+
+    const project = await Project.exists({ _id: id });
+    return !!project;
+  }
+
+  async create(data) {
+    const project = new Project(data);
+    return await project.save();
+  }
+
+  async update(id, data) {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return null;
+    }
+
+    return await Project.findByIdAndUpdate(
+      id,
+      data,
+      {
+        new: true,
+        runValidators: true
+      }
     );
   }
 
-  findById(id, filter = {}) {
-    const project = this.projects.find((p) => p.id === id);
-    if (!project) return null;
-    if (filter.userId && project.userId !== filter.userId) return null;
-    return project;
-  }
+  async delete(id) {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return false;
+    }
 
-  /** Existence check ignoring ownership — lets controllers return 403 vs 404. */
-  exists(id) {
-    return this.projects.some((p) => p.id === id);
-  }
-
-  create(data) {
-    const project = {
-      id: crypto.randomUUID(),
-      createdAt: new Date().toISOString(),
-      ...data,
-    };
-    this.projects.push(project);
-    return project;
-  }
-
-  update(id, data) {
-    const project = this.findById(id);
-    if (!project) return null;
-    Object.assign(project, data);
-    return project;
-  }
-
-  delete(id) {
-    const before = this.projects.length;
-    this.projects = this.projects.filter((p) => p.id !== id);
-    return this.projects.length < before;
+    const result = await Project.deleteOne({ _id: id });
+    return result.deletedCount > 0;
   }
 }
 
