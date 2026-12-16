@@ -27,7 +27,9 @@ const dependencySchema = new mongoose.Schema(
       type: String
     }
   },
-  { timestamps: true }
+  { timestamps: true, toJSON: { virtuals: true }, toObject: { virtuals: true } }
 );
+
+dependencySchema.index({ projectId: 1, sourceId: 1, targetId: 1 }, { unique: true });
 
 module.exports = mongoose.model('Dependency', dependencySchema);

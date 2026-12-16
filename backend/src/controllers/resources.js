@@ -4,6 +4,7 @@ const { body, param, query } = require('express-validator');
 const validate = require('../middleware/validate');
 const ResourceRepository = require('../repositories/resources');
 const DependencyRepository = require('../repositories/dependencies');
+const ProjectRepository = require('../repositories/projects');
 
 const router = express.Router();
 
@@ -34,6 +35,10 @@ router.post('/', [
 ], async (req, res) => {
   try {
     const { projectId, name, type, environment, criticality } = req.body;
+
+    if (!(await ProjectRepository.findById(projectId, { userId: req.user.id }))) {
+      return res.status(404).json({ message: 'Project not found' });
+    }
 
     const resource = await ResourceRepository.create({
       projectId,
@@ -67,12 +72,12 @@ router.put('/:id', [
 
     const { name, type, environment, criticality } = req.body;
 
-    const updated = await ResourceRepository.update(id, {
-      name,
-      type,
-      environment,
-      criticality
-    });
+    // Only send the fields that were provided, so the others are not overwritten.
+    const changes = Object.fromEntries(
+      Object.entries({ name, type, environment, criticality })
+        .filter(([, value]) => value !== undefined)
+    );
+    const updated = await ResourceRepository.update(id, changes);
 
     res.json(updated);
   } catch (error) {

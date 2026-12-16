@@ -68,6 +68,7 @@ router.put('/:id', [
     }
 
     // Only allow project fields to be updated.
+    const { name, description, sourceEnv, targetEnv, status } = req.body;
     if (
       (sourceEnv !== undefined || targetEnv !== undefined) &&
       (sourceEnv ?? project.sourceEnv) ===

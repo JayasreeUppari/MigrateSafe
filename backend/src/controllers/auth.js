@@ -12,7 +12,7 @@ function authResponse(user) {
   const token = jwt.sign({ id: user.id, email: user.email, name: user.name }, JWT_SECRET, {
     expiresIn: JWT_EXPIRES_IN,
   });
-  return { token, user: { _id: user.id, name: user.name, email: user.email } };
+  return { token, user: { id: user.id, name: user.name, email: user.email } };
 }
 
 /**

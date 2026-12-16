@@ -1,4 +1,5 @@
 
+const mongoose = require('mongoose');
 const Resource = require('../models/Resource');
 
 class ResourceRepository {
@@ -12,6 +13,8 @@ class ResourceRepository {
   }
 
   async findById(id, filter = {}) {
+    if (!mongoose.Types.ObjectId.isValid(id)) return null;
+
     const query = { _id: id };
 
     if (filter.userId) query.userId = filter.userId;

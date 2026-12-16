@@ -1,70 +1,38 @@
-const crypto = require('crypto');
+const mongoose = require('mongoose');
+const Dependency = require('../models/Dependency');
 
-/**
- * In-memory dependency store (Phase 1).
- */
+const isId = (id) => mongoose.Types.ObjectId.isValid(id);
+
 class DependencyRepository {
-  constructor() {
-    this.dependencies = [];
-  }
-
   findAll(filter = {}) {
-    return this.dependencies.filter((d) =>
-      (!filter.projectId || d.projectId === filter.projectId) &&
-      (!filter.userId || d.userId === filter.userId)
-    );
+    const query = {};
+    if (filter.projectId) query.projectId = filter.projectId;
+    if (filter.userId) query.userId = filter.userId;
+    return Dependency.find(query);
   }
 
-  findById(id, filter = {}) {
-    const dep = this.dependencies.find((d) => d.id === id);
-    if (!dep) return null;
-    if (filter.userId && dep.userId !== filter.userId) return null;
-    if (filter.projectId && dep.projectId !== filter.projectId) return null;
-    return dep;
-  }
-
-  exists(id) {
-    return this.dependencies.some((d) => d.id === id);
+  async findById(id, filter = {}) {
+    if (!isId(id)) return null;
+    const query = { _id: id };
+    if (filter.userId) query.userId = filter.userId;
+    return Dependency.findOne(query);
   }
 
   create(data) {
-    const dep = {
-      id: crypto.randomUUID(),
-      createdAt: new Date().toISOString(),
-      ...data,
-    };
-    this.dependencies.push(dep);
-    return dep;
+    return Dependency.create(data);
   }
 
-  update(id, data) {
-    const dep = this.findById(id);
-    if (!dep) return null;
-    Object.assign(dep, data);
-    return dep;
-  }
-
-  delete(id) {
-    const before = this.dependencies.length;
-    this.dependencies = this.dependencies.filter((d) => d.id !== id);
-    return this.dependencies.length < before;
+  async delete(id) {
+    const result = await Dependency.deleteOne({ _id: id });
+    return result.deletedCount > 0;
   }
 
   deleteByProjectId(projectId) {
-    this.dependencies = this.dependencies.filter((d) => d.projectId !== projectId);
-  }
-
-  deleteByResourceIds(resourceIds) {
-    const ids = new Set(resourceIds);
-    this.dependencies = this.dependencies.filter(
-      (d) => !ids.has(d.sourceId) && !ids.has(d.targetId)
-    );
+    return Dependency.deleteMany({ projectId });
   }
 
   deleteByResourceId(resourceId) {
-    this.dependencies = this.dependencies.filter(
-      (d) => d.sourceId !== resourceId && d.targetId !== resourceId
-    );
+    return Dependency.deleteMany({ $or: [{ sourceId: resourceId }, { targetId: resourceId }] });
   }
 }
 
