@@ -1,0 +1,14 @@
+// Load environment variables from backend/.env, fall back to defaults.
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '../../.env') });
+
+if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET must be set in production');
+}
+
+module.exports = {
+  PORT: process.env.PORT || 5000,
+  JWT_SECRET: process.env.JWT_SECRET || 'dev-only-insecure-secret-change-me',
+  JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
+  CLIENT_ORIGIN: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+};
