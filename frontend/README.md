@@ -5,6 +5,7 @@ React frontend for planning cloud migrations: projects, resources, dependencies 
 **Stack:** Vite, React 18, React Router DOM, Axios, Lucide React, vanilla CSS.
 
 ## Setup
+Start the backend first (see the [main README](../README.md)).
 ```bash
 cd frontend
 cp .env.example .env     # Windows: copy .env.example .env
@@ -14,9 +15,9 @@ npm run build            # production build in dist/
 ```
 
 ## Mock vs real API
-`VITE_USE_MOCK=true` (default) runs on `src/services/mockService.js`, which stores data in the browser's localStorage, so no backend is needed.
-To switch to the real API: set `VITE_USE_MOCK=false` and `VITE_API_URL`, then delete `mockService.js`.
-All UI code calls `src/services/apiServices.js`; nothing else needs to change.
+`.env.example` sets `VITE_USE_MOCK=false`, so the app uses the real backend at `VITE_API_URL`.
+If `VITE_USE_MOCK` is unset or anything other than `false`, the app runs on `src/services/mockService.js`, which stores data in the browser's localStorage. AI suggestions need the real backend.
+All UI code calls `src/services/apiServices.js`.
 
 ## Auth
 Login/register return `{ token, user }`. The JWT is stored in localStorage (`ms_token`) and sent as `Authorization: Bearer <token>` by the Axios interceptor in `src/services/api.js`. A 401 on a non-auth call clears the session and redirects to `/login`. Routes other than `/login` and `/register` are protected.
@@ -24,7 +25,7 @@ Login/register return `{ token, user }`. The JWT is stored in localStorage (`ms_
 ## Routes
 `/login`, `/register`, `/projects`, `/resources`, `/dependencies`, `/risk-assessment`
 
-## API contract (what the backend should provide)
+## API contract
 Errors: non-2xx with `{ "message": "..." }`.
 
 | Method | Path | Body / query | Response |
@@ -41,8 +42,10 @@ Errors: non-2xx with `{ "message": "..." }`.
 | DELETE | /resources/:id | | `{id}` (also removes its dependencies) |
 | GET | /dependencies?projectId= | | `[Dependency]` |
 | POST | /dependencies | `{projectId,sourceId,targetId,type}` | `Dependency` |
+| PUT | /dependencies/:id | `{sourceId,targetId,type}` | `Dependency` |
 | DELETE | /dependencies/:id | | `{id}` |
-| GET | /projects/:id/risk-assessment | | `{projectId,score(0-100),level(low\|medium\|high),resourceCount,dependencyCount,findings:[{id,severity,title,detail}],assessedAt}` |
+| POST | /projects/:id/suggest-dependencies | | `{suggestions}` |
+| GET | /projects/:id/risk-assessment | | `{projectId,score(0-100),level(low\|medium\|high),resourceCount,dependencyCount,findings:[{id,severity,title,detail}],migrationOrder,assessedAt}` |
 
 Every record has `id` (string). `status`: planning, in-progress, completed. `criticality`: low, medium, high, critical. `environment`: production, staging, development.
 
