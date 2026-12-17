@@ -16,7 +16,12 @@ export const authService = USE_MOCK ? mockAuth : {
 };
 export const projectService = rest('/projects', mockProjects);
 export const resourceService = rest('/resources', mockResources);
-export const dependencyService = rest('/dependencies', mockDependencies);
+export const dependencyService = {
+  ...rest('/dependencies', mockDependencies),
+  suggest: USE_MOCK
+    ? () => Promise.reject(new Error('AI suggestions need the real backend (set VITE_USE_MOCK=false)'))
+    : (projectId) => d(api.post(`/projects/${projectId}/suggest-dependencies`)).then((r) => r.suggestions),
+};
 export const riskService = USE_MOCK ? mockRisk : {
   run: (projectId) => d(api.get(`/projects/${projectId}/risk-assessment`)),
 };

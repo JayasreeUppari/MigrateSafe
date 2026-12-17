@@ -22,6 +22,10 @@ class DependencyRepository {
     return Dependency.create(data);
   }
 
+  update(id, data) {
+    return Dependency.findByIdAndUpdate(id, data, { new: true, runValidators: true });
+  }
+
   async delete(id) {
     const result = await Dependency.deleteOne({ _id: id });
     return result.deletedCount > 0;

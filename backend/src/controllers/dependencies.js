@@ -36,6 +36,26 @@ router.post('/', [
   res.status(201).json(dep);
 });
 
+router.put('/:id', [
+  body('sourceId').notEmpty().withMessage('sourceId is required'),
+  body('targetId').notEmpty().withMessage('targetId is required'),
+  body().custom(({ sourceId, targetId }) => sourceId !== targetId).withMessage('sourceId and targetId must be different resources'),
+  validate,
+], async (req, res) => {
+  const { sourceId, targetId, type } = req.body;
+  const dep = await DependencyRepository.findById(req.params.id, { userId: req.user.id });
+  if (!dep) return res.status(404).json({ message: 'Dependency not found' });
+  const scope = { projectId: String(dep.projectId), userId: req.user.id };
+  if (!(await ResourceRepository.findById(sourceId, scope)) || !(await ResourceRepository.findById(targetId, scope))) {
+    return res.status(400).json({ message: 'Both resources must belong to this project' });
+  }
+  const others = await DependencyRepository.findAll({ projectId: scope.projectId });
+  if (others.some((d) => d.id !== dep.id && String(d.sourceId) === sourceId && String(d.targetId) === targetId)) {
+    return res.status(409).json({ message: 'Duplicate dependency' });
+  }
+  res.json(await DependencyRepository.update(dep.id, { sourceId, targetId, ...(type && { type }) }));
+});
+
 router.delete('/:id', [
   param('id').notEmpty(),
   validate,
