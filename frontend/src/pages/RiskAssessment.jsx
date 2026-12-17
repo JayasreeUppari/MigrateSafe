@@ -15,22 +15,19 @@ export default function RiskAssessment() {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState('');
 
-  const cacheKey = (id) => `ms_risk_${id}`;
-  useEffect(() => {
-    setError('');
-    try { setResult(JSON.parse(localStorage.getItem(cacheKey(projectId))) || null); }
-    catch { setResult(null); }
-  }, [projectId]);
+  const [runs, setRuns] = useState(0);
 
-  const run = async () => {
-    setRunning(true); setError('');
-    try {
-      const r = await riskService.run(projectId);
-      setResult(r);
-      localStorage.setItem(cacheKey(projectId), JSON.stringify(r));
-    } catch (e) { setError(e.message); setResult(null); }
-    setRunning(false);
-  };
+  // Assess again whenever the page opens or the project changes, so the result is never stale.
+  useEffect(() => {
+    if (!projectId) return undefined;
+    let ignore = false; // drop a slow reply for a project the user has left
+    setRunning(true); setError(''); setResult(null);
+    riskService.run(projectId)
+      .then((r) => { if (!ignore) setResult(r); })
+      .catch((e) => { if (!ignore) setError(e.message); })
+      .finally(() => { if (!ignore) setRunning(false); });
+    return () => { ignore = true; };
+  }, [projectId, runs]);
 
   if (pLoading) return <Loading />;
   if (pError) return <div className="alert">{pError}</div>;
@@ -40,7 +37,7 @@ export default function RiskAssessment() {
     <>
       <div className="page-head">
         <ProjectSelect projects={projects} value={projectId} onChange={setProjectId} />
-        <button className="btn primary" onClick={run} disabled={running}><Play size={16} /> {running ? 'Running…' : 'Run assessment'}</button>
+        <button className="btn primary" onClick={() => setRuns(runs + 1)} disabled={running}><Play size={16} /> {running ? 'Running…' : 'Run assessment'}</button>
       </div>
       {error && <div className="alert">{error}</div>}
       {running ? <Loading label="Assessing migration risk…" /> : !result ? (
@@ -55,6 +52,13 @@ export default function RiskAssessment() {
               <p className="muted">Assessed {new Date(result.assessedAt).toLocaleString()}</p>
             </div>
           </section>
+          {result.migrationOrder?.length > 0 && (
+            <section className="card" style={{ marginBottom: 18 }}>
+              <h2>Migration order</h2>
+              <p className="muted">Move step 1 first. Each step depends only on earlier steps, or on resources in the same loop.</p>
+              <ol>{result.migrationOrder.map((wave, i) => <li key={i}>{wave.join(', ')}</li>)}</ol>
+            </section>
+          )}
           {result.findings.length === 0
             ? <EmptyState icon={ShieldAlert} title="No risks found" text="Nothing in the mapped resources and dependencies raised a concern." />
             : <div className="stack">{result.findings.map((f) => <RiskCard key={f.id} finding={f} />)}</div>}

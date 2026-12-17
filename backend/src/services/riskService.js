@@ -1,6 +1,7 @@
 
 const ResourceRepository = require('../repositories/resources');
 const DependencyRepository = require('../repositories/dependencies');
+const { planMigration } = require('./migrationOrder');
 
 /**
  * Risk assessment for a project.
@@ -62,25 +63,16 @@ async function run(projectId, userId) {
     }
   });
 
-  // Circular dependency detection
-  dependencies.forEach((d) => {
-    const sourceId = String(d.sourceId);
-    const targetId = String(d.targetId);
+  // One finding for each loop, however many resources are in it
+  const { waves, cycles } = planMigration(resources.map(getId), dependencies);
 
-    if (
-      dependencies.some(
-        (e) =>
-          String(e.sourceId) === targetId &&
-          String(e.targetId) === sourceId
-      )
-    ) {
-      findings.push({
-        id: 'cyc-' + getId(d),
-        severity: 'high',
-        title: `Circular dependency: ${name(sourceId)} and ${name(targetId)}`,
-        detail: 'Neither can be migrated first. Break the cycle before migrating.',
-      });
-    }
+  cycles.forEach((group) => {
+    findings.push({
+      id: 'cyc-' + group[0],
+      severity: 'high',
+      title: `Circular dependency: ${group.map(name).join(', ')}`,
+      detail: 'These depend on each other. Break the loop or move them together.',
+    });
   });
 
   // Resources without mapped dependencies
@@ -124,6 +116,7 @@ async function run(projectId, userId) {
     resourceCount: resources.length,
     dependencyCount: dependencies.length,
     findings,
+    migrationOrder: waves.map((wave) => wave.map(name)),
     assessedAt: new Date().toISOString(),
   };
 }
