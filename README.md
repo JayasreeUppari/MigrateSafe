@@ -112,13 +112,13 @@ I used the Code0 VS Code extension for parts of this project.
    Code0 generated the React frontend: pages, components, authentication context and a mock API service (see [frontend/CODE0_LOG.md](frontend/CODE0_LOG.md)). I verified it by running the app against the real backend and testing it by hand. Outcome: a working interface.
 
 2. **AI suggestion API**
-   Code0 added the rate-limited route, the controller and a test script. When I ran it the backend crashed. With AI's help I found wrong import paths, missing await calls, a UUID check that rejected MongoDB ids and a call to a function that did not exist. Outcome: with the corrected routes and controller, suggestions work. I tested them on two sample projects.
+   Code0 added the rate-limited route, the controller and a test script. When I ran it the backend crashed. With another AI's help I found wrong import paths, missing await calls, a UUID check that rejected MongoDB ids and a call to a function that did not exist. Outcome: with the corrected routes and controller, suggestions work. I tested them on two sample projects.
 
 3. **Migration order tests**
    Code0's test writer created tests for a chain, two loops, no dependencies and a missing id. I ran them myself with `node --test`. Outcome: all passed with no application code changes.
 
 4. **Risk service tests**
-   Code0 wrote tests with stubbed repositories. The first version did not await an async function, and the rewrite did not pass dependencies to the stubs. I fixed the tests with AI's assistance. Outcome: all 13 tests in the project pass.
+   Code0 wrote tests with stubbed repositories. The first version did not await an async function, and the rewrite did not pass dependencies to the stubs. I fixed the tests with other AI's assistance. Outcome: all 13 tests in the project pass.
 
 ## Known limitations
 
