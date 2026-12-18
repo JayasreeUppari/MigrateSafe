@@ -123,8 +123,7 @@ I used the Code0 VS Code extension for parts of this project.
 ## Known limitations
 
 - AI suggestions are guesses based on resource details, so the user must review them. In testing it suggested some links I had not expected.
-- If the Groq request fails, the app currently reports that there are no suggestions instead of showing the error.
 - The risk score uses fixed weights and is only a guide.
 - Dependencies are entered or confirmed by the user. They are not discovered from real network traffic.
-- Some controllers return the internal error message when a request fails, for example with a badly formed id.
+- Unexpected errors in some controllers show the raw error message. A next step is to return a friendlier generic message.
 - Automated tests cover the risk rules and migration order only. Other workflows were tested by hand.
