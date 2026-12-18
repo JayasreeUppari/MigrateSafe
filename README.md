@@ -8,7 +8,7 @@ MigrateSafe is a MERN application that helps plan a cloud migration. A migration
 - Create, edit and delete migration projects
 - Add, edit and delete resources with a type, environment and criticality
 - Add, edit and delete dependencies between resources
-- AI dependency suggestions from Groq. Each suggestion comes with a reason and nothing is saved until the user adds it
+- AI dependency suggestions from Groq. User can evaluate them and decide whether to consider them.
 - Rule-based risk score listing shared dependencies, critical production resources, circular dependencies and unmapped resources
 - Migration order that moves dependencies first and groups circular dependencies together
 
@@ -102,7 +102,7 @@ VITE_API_URL=http://localhost:5000/api
 
 ## Short Demonstration
 
-[Watch the demo video](https://drive.google.com/file/d/12Qc6eYxf311xI148lQR-kwL7a6DfmZlq/view?usp=sharing) (1 min 45 sec)
+[Watch the demo video](https://drive.google.com/file/d/12Qc6eYxf311xI148lQR-kwL7a6DfmZlq/view?usp=sharing) (1 min 28 sec)
 
 ## AI development experience
 
@@ -125,5 +125,4 @@ I used the Code0 VS Code extension for parts of this project.
 - AI suggestions are guesses based on resource details, so the user must review them. In testing it suggested some links I had not expected.
 - The risk score uses fixed weights and is only a guide.
 - Dependencies are entered or confirmed by the user. They are not discovered from real network traffic.
-- Unexpected errors in some controllers show the raw error message. A next step is to return a friendlier generic message.
 - Automated tests cover the risk rules and migration order only. Other workflows were tested by hand.
